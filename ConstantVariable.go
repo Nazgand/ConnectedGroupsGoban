@@ -12,7 +12,7 @@ const (
 	// GridLineThickness is the fraction of a cell used for grid line stroke width.
 	GridLineThickness = 0.154739
 	// Version is the current application version string.
-	Version = "4beta"
+	Version = "4"
 	// ApplicationNameNoVersion is the application name without the version suffix.
 	ApplicationNameNoVersion = "ConnectedGroupsGoban"
 	// ApplicationName is the full application name including the version suffix.
