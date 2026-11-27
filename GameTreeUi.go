@@ -197,40 +197,32 @@ func (Button *TreeNodeButton) MouseMoved(_ *desktop.MouseEvent) {}
 // MouseOut is called by Fyne when the mouse leaves the button; it triggers OnHoverOut.
 func (Button *TreeNodeButton) MouseOut() { Button.OnHoverOut() }
 
-// RefreshGameSelector rebuilds the game selector dropdown options and sets
-// the selected option to match the current game. Sets the Selected field
-// directly (not via SetSelectedIndex) to avoid re-triggering OnChanged.
+// RefreshGameSelector prefixes each option with the game's one-based collection
+// position. It sets Selected directly so syncing the current game skips OnChanged.
 func (GoWin *GoWin) RefreshGameSelector() {
-	if GoWin.GameSelectorSelect == nil {
+	Selector := GoWin.GameSelectorSelect
+	if Selector == nil {
 		return
 	}
 
-	// Build options from CollectionNode children (games)
-	Options := []string{}
-	for Index, Child := range GoWin.Coll.CollectionNode.Children {
-		if Child.Board != nil && Child.Board.Hist != nil {
-			DisplayName := GameDisplayName(Child.Board.Hist, Index)
-			Options = append(Options, DisplayName)
+	Children := GoWin.Coll.CollectionNode.Children
+	Options := make([]string, 0, len(Children))
+	Selected := ""
+	for Index, Child := range Children {
+		if Child == nil || Child.Board == nil || Child.Board.Hist == nil {
+			continue
+		}
+		Hist := Child.Board.Hist
+		Option := fmt.Sprintf("%d. %s", Index+1, GameDisplayName(Hist, Index))
+		Options = append(Options, Option)
+		if Hist == GoWin.Coll.CurrentGameH {
+			Selected = Option
 		}
 	}
 
-	GoWin.GameSelectorSelect.Options = Options
-
-	// Set selected option to current game without triggering OnChanged
-	if GoWin.Coll.CurrentGameH != nil {
-		for Index, Child := range GoWin.Coll.CollectionNode.Children {
-			if Child.Board != nil && Child.Board.Hist == GoWin.Coll.CurrentGameH {
-				if Index < len(Options) {
-					GoWin.GameSelectorSelect.Selected = Options[Index]
-				}
-				break
-			}
-		}
-	} else {
-		GoWin.GameSelectorSelect.Selected = ""
-	}
-
-	GoWin.GameSelectorSelect.Refresh()
+	Selector.Options = Options
+	Selector.Selected = Selected
+	Selector.Refresh()
 }
 
 // UpdateGameTreeUI rebuilds the entire game-tree widget hierarchy from the

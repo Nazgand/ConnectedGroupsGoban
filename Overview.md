@@ -289,7 +289,7 @@ Mouse mode fields:
 - `SetVertexMenuGameH *GameHistory` — game represented by the submenu, or nil for no active game. `RefreshSetVertexMenu` in [main.go](main.go) initializes it during menu creation. After assigning the active game, `SetCurrentNode` refreshes the submenu only when this pointer differs from `Coll.CurrentGameH`. Tracking the represented game also catches imports and Fresh Board actions that replace the collection before navigation. Moving between nodes in the same game and calling `FixWindowTitle` do not rebuild the submenu.
 
 Game selector field:
-- `GameSelectorSelect *widget.Select` — dropdown for selecting between games in the collection (always visible)
+- `GameSelectorSelect *widget.Select` — always-visible dropdown for switching games. `RefreshGameSelector` prefixes each label from `GameDisplayName` with the game's one-based position in `CollectionNode.Children`. The callback in `Init` reads that integer to open the game's `CurrentNode`, so games that share a display name are independently selectable. `RefreshGameSelector` also syncs the displayed selection with `Coll.CurrentGameH` without triggering navigation.
 
 `PlayerColor` struct:
 - `Base, Hover, Territory, Contrast color.NRGBA` — `Contrast` auto-computed by `ContrastColor()` from `Base`

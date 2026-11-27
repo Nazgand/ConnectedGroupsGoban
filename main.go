@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -155,17 +156,17 @@ func (GoWin *GoWin) Init(StartWithEmptyCollection bool) {
 	}
 
 	// Create game selector dropdown
-	GoWin.GameSelectorSelect = widget.NewSelect([]string{}, func(selected string) {
-		// Find the game by display name and navigate to its CurrentNode
-		for Index, Child := range GoWin.Coll.CollectionNode.Children {
-			if Child.Board != nil && Child.Board.Hist != nil {
-				displayName := GameDisplayName(Child.Board.Hist, Index)
-				if displayName == selected {
-					GoWin.OnUserNavigate()
-					GoWin.SetCurrentNode(Child.Board.Hist.CurrentNode)
-					break
-				}
-			}
+	GoWin.GameSelectorSelect = widget.NewSelect(nil, func(Selected string) {
+		Number, _, HasSeparator := strings.Cut(Selected, ". ")
+		GameNumber, Err := strconv.Atoi(Number)
+		Children := GoWin.Coll.CollectionNode.Children
+		if !HasSeparator || Err != nil || GameNumber < 1 || GameNumber > len(Children) {
+			return
+		}
+		Child := Children[GameNumber-1]
+		if Child != nil && Child.Board != nil && Child.Board.Hist != nil {
+			GoWin.OnUserNavigate()
+			GoWin.SetCurrentNode(Child.Board.Hist.CurrentNode)
 		}
 	})
 	GoWin.GameSelectorSelect.PlaceHolder = "Select game..."

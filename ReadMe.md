@@ -148,7 +148,7 @@ Clicking a node navigates to it. A yellow thick connector marks every parent→c
 # Comment Box and Game Selector
 
 - **Comment box** (top of the left panel, multi-line): edits are written into the current node's comment in real time. The `[C]` suffix appears on the node's game tree button as soon as you type. Press `Enter` inside the Comment box to insert a newline.
-- **Game selector** (dropdown at the bottom of the left panel): switches between games in the collection. Display name is the SGF Game Name if set, otherwise `Player1 vs Player2`, otherwise `Game N`.
+- **Game selector** (dropdown at the bottom of the left panel) switches between games in the collection. Each option starts with its position in the collection, followed by the game name or the player matchup. Use the number to distinguish games with identical names or matchups.
 
 ---
 
