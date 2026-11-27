@@ -106,7 +106,7 @@ After placing the stone and `CalculateAllGroups`, `RunCascade` executes:
 
 ### Repetition Check
 
-After the cascade stabilizes, `AttemptMove` evaluates `RuleSet.NonRepetitionRules`. The four scope rules form a strict hierarchy — `Positional ⊃ Situational ⊃ NaturalSituational ⊃ BasicKo` — and `StrongestRepetitionRule` selects the single strongest enabled flag; weaker checks are redundant and skipped. `FindRepeatedAncestor(CurrentNode, SimBoard, Player, Rule)` walks ancestors and compares `Board.Vertices` to `SimBoard.Vertices` (player bits only) under the chosen semantics:
+After the cascade stabilizes, `AttemptMove` evaluates `RuleSet.NonRepetitionRules`. The four scope rules form a strict hierarchy — `Positional ⊃ Situational ⊃ NaturalSituational ⊃ BasicKo` — and `StrongestRepetitionRule` selects the single strongest enabled flag. `FillWeakerRepetitionRules` fills in the implied flags for CGG decoding and ruleset equality. `FindRepeatedAncestor(CurrentNode, SimBoard, Player, Rule)` walks ancestors and compares `Board.Vertices` to `SimBoard.Vertices` (player bits only) under the chosen semantics:
 
 - **BasicKo** — first same-player ancestor only, and only if `LastMove != PassCoords`.
 - **NaturalSituationalSuperKo** — any ancestor with `PreviousStonePlacer == Player && LastMove != PassCoords`.
@@ -479,11 +479,11 @@ GTP engine response format: `= response\n\n` (success) or `? error\n\n` (failure
 
 ## Scoring
 
-`RuleSet` struct (Types.go) has `Names []string` (Names[0] is the display name; extra entries are aliases for SGF import), multipliers `LiveStones`, `Prisoners`, `Passes`, `StoneSuicides`, `Conversions float64`, flags `LastPlayerMustPassLast`, `SuicideIsLegal`, `CaptureConverts bool`, `NonRepetitionRules uint` (bitmask), and `StonePlacementsPerMove uint8` (number of stones a player places per turn; 1 for standard Go, >1 for multi-stone variants). `RuleSet.Equal(other)` performs content-based equality comparison (`reflect.DeepEqual`).
+`RuleSet` struct (Types.go) has `Names []string` (Names[0] is the display name; extra entries are aliases for SGF import), multipliers `LiveStones`, `Prisoners`, `Passes`, `StoneSuicides`, `Conversions float64`, flags `LastPlayerMustPassLast`, `SuicideIsLegal`, `CaptureConverts bool`, `NonRepetitionRules uint` (bitmask), and `StonePlacementsPerMove uint8` (number of stones a player places per turn; 1 for standard Go, >1 for multi-stone variants). `RuleSet.Equal(other)` compares all fields and the full name list after accounting for implied weaker ko flags. `NoResult` remains an independent setting.
 
 `ProtectedRuleSets []RuleSet` (in [ConstantVariable.go](ConstantVariable.go)) holds the built-in rule sets. Chinese is index 0 (default). `FindRuleSetByName(name) *RuleSet` searches all Names for SGF import. `RegisterRuleSet` assigns a unique ID per pointer for disambiguation. `RuleSetDisplayName` returns the display name, appending `#<id>` only if another shown rule set (by `Equal`) shares the same `Names[0]`.
 
-`GameHistory.RuleSet *RuleSet` stores the active rule set for each game (set in `NewRootNode`, `AddFreshBoardFromPreset`, and SGF import). All runtime access uses `Hist.RuleSet` directly — no name-based map lookups. `AppConfig.ShownRuleSets()` returns the ordered list of rule sets shown in the score table (protected by name, then shown custom).
+`GameHistory.RuleSet *RuleSet` stores the active rule set for each game (set in `NewRootNode`, `AddFreshBoardFromPreset`, and SGF and CGG import). All runtime access uses `Hist.RuleSet` directly — no name-based map lookups. `AppConfig.ShownRuleSets()` returns the ordered list of rule sets shown in the score table (protected by name, then shown custom).
 
 `BoardState.StoneSuicides map[uint8]int` tracks stones lost to suicide per player. When `SuicideIsLegal` is true, a move that self-captures removes the group and adds its stone count to `StoneSuicides[Player]`. The Stone Suicides row is hidden in the score table when `SuicideIsLegal` is false.
 
@@ -538,6 +538,8 @@ Native save format (`.CGG.json`) that captures the full `GoWin.Coll` including m
 **Omitted from CGG:** `UnknownSgfProperties` (SGF-only), `NonGoGameTrees` (raw SGF), `Information["Komi"]` (stored in dedicated `Komi` field).
 
 **Non-repetition rules** are serialized as a string slice containing only the strongest scope flag plus `"NoResult"` if enabled. Weaker flags are auto-filled on load.
+
+After `DecodeGame` replays a game successfully, `ReuseLoadedCggRuleSet` uses `RuleSet.Equal` to reuse a matching built-in ruleset first. Other rulesets are shared across CGG loads and windows via `LoadedCggRuleSets`, which groups game-owned definitions by display name and checks the complete ruleset before sharing it. The shared pointer receives one display ID through `RegisterRuleSet`.
 
 **Liberty matrix** is stored in full at the root; child nodes store only a sparse diff (cells that changed vs parent). Cell values: `"N"` / `"C"` / `"Y"`.
 

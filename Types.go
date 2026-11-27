@@ -48,9 +48,15 @@ type RuleSet struct {
 	StonePlacementsPerMove                 uint8
 }
 
-// Equal returns true if two RuleSets have identical contents, including Names.
+// Equal compares the full name list and rule settings, including implied ko rules.
 func (A *RuleSet) Equal(B *RuleSet) bool {
-	return reflect.DeepEqual(A, B)
+	if A == nil || B == nil || A.NonRepetitionRules == B.NonRepetitionRules {
+		return reflect.DeepEqual(A, B)
+	}
+	Left, Right := *A, *B
+	Left.NonRepetitionRules = FillWeakerRepetitionRules(Left.NonRepetitionRules)
+	Right.NonRepetitionRules = FillWeakerRepetitionRules(Right.NonRepetitionRules)
+	return reflect.DeepEqual(Left, Right)
 }
 
 // Theme holds the visual configuration for a single named theme, including

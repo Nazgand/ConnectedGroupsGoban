@@ -451,6 +451,20 @@ func StrongestRepetitionRule(Flags uint) uint {
 	return 0
 }
 
+// FillWeakerRepetitionRules adds the scope flags implied by stronger rules.
+func FillWeakerRepetitionRules(Flags uint) uint {
+	if Flags&NonRepetitionRulePositionalSuperKo != 0 {
+		Flags |= NonRepetitionRuleSituationalSuperKo
+	}
+	if Flags&NonRepetitionRuleSituationalSuperKo != 0 {
+		Flags |= NonRepetitionRuleNaturalSituationalSuperKo
+	}
+	if Flags&NonRepetitionRuleNaturalSituationalSuperKo != 0 {
+		Flags |= NonRepetitionRuleBasicKo
+	}
+	return Flags
+}
+
 // FindRepeatedAncestor walks ancestors of Gtn comparing each Board.Vertices
 // against SimBoard.Vertices under the semantics of Rule. Rule must be one of
 // NonRepetitionRuleBasicKo, NonRepetitionRuleNaturalSituationalSuperKo,

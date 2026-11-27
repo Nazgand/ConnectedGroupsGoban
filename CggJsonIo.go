@@ -167,18 +167,29 @@ func DecodeRuleSet(CRS CggRuleSet) *RuleSet {
 			Flags |= Flag
 		}
 	}
-	// Auto-fill weaker scope bits for consistency
-	if Flags&NonRepetitionRulePositionalSuperKo != 0 {
-		Flags |= NonRepetitionRuleSituationalSuperKo
-	}
-	if Flags&NonRepetitionRuleSituationalSuperKo != 0 {
-		Flags |= NonRepetitionRuleNaturalSituationalSuperKo
-	}
-	if Flags&NonRepetitionRuleNaturalSituationalSuperKo != 0 {
-		Flags |= NonRepetitionRuleBasicKo
-	}
-	RS.NonRepetitionRules = Flags
+	RS.NonRepetitionRules = FillWeakerRepetitionRules(Flags)
 	return RS
+}
+
+// ReuseLoadedCggRuleSet shares a ruleset with a built-in or another loaded game.
+func ReuseLoadedCggRuleSet(Candidate *RuleSet) *RuleSet {
+	for Index := range ProtectedRuleSets {
+		if BuiltIn := &ProtectedRuleSets[Index]; Candidate.Equal(BuiltIn) {
+			return BuiltIn
+		}
+	}
+	var Name string
+	if len(Candidate.Names) > 0 {
+		Name = Candidate.Names[0]
+	}
+	for _, Existing := range LoadedCggRuleSets[Name] {
+		if Candidate.Equal(Existing) {
+			return Existing
+		}
+	}
+	Candidate.Names = slices.Clone(Candidate.Names)
+	LoadedCggRuleSets[Name] = append(LoadedCggRuleSets[Name], Candidate)
+	return Candidate
 }
 
 func SortedCoords(Vertices map[Coord]uint8) []Coord {
@@ -605,7 +616,6 @@ func DecodeGame(CGame CggGame, Coll *Collection) (*GameHistory, error) {
 		RuleSet:             DecodeRuleSet(CGame.RuleSet),
 	}
 	Hist.RecomputeWrapInverses()
-	RegisterRuleSet(Hist.RuleSet)
 	for PlayerStr, Value := range CGame.Komi {
 		Player, Err := strconv.ParseUint(PlayerStr, 10, 8)
 		if Err != nil {
@@ -644,6 +654,8 @@ func DecodeGame(CGame CggGame, Coll *Collection) (*GameHistory, error) {
 	if CurrentNodePtr != nil {
 		Hist.CurrentNode = CurrentNodePtr
 	}
+	Hist.RuleSet = ReuseLoadedCggRuleSet(Hist.RuleSet)
+	RegisterRuleSet(Hist.RuleSet)
 	return Hist, nil
 }
 

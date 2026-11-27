@@ -511,6 +511,8 @@ var (
 	// since app start. Used to disambiguate rule sets that share a display name.
 	RuleSetId     = map[*RuleSet]uint{}
 	RuleSetNextId = uint(0)
+	// LoadedCggRuleSets keeps one copy of each distinct game-owned CGG rule set.
+	LoadedCggRuleSets = map[string][]*RuleSet{}
 	// Colors maps role names (e.g. "Goban", "3-Liberty Line") to their active NRGBA values,
 	// populated by initColors from the current theme's HexColors.
 	Colors = map[string]color.NRGBA{}
